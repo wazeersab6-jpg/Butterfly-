@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project kholo
+        run: unzip -o project.zip -d proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: APK banao
+        working-directory: proj
+        run: |
+          set -o pipefail
+          gradle assembleDebug --console=plain 2>&1 | tee ../build.log
+      - name: GALTI KE LINES (fail hone par)
+        if: failure()
+        run: |
+          echo "=========== GALTI ==========="
+          grep -E "^e: |^w: .*error|error:|What went wrong|Execution failed|Unresolved|Type mismatch" -A2 build.log | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: butterfly-apk
+          path: proj/app/build/outputs/apk/debug/*.apk
